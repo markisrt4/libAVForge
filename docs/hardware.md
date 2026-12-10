@@ -46,11 +46,15 @@ identity and return empty video capabilities.
    device permissions. Run `avforge doctor --json`, `devices --json` and
    `capabilities DEVICE --json`. Compare modes and device roles with an
    independent `v4l2-ctl --list-formats-ext` query.
-2. Run `avforge benchmark DEVICE --format h264 --width 1920 --height 1080
-   --fps 30 --seconds 60 --json`. Repeat for all six baseline rows and for
-   longer runs. Compare requested, verified and measured FPS, payload bitrate,
-   CPU, RSS, errors, sequence gaps and available latency. Exercise a 15 FPS
-   condition and confirm that measured telemetry reflects it.
+2. Run `bash scripts/benchmark_matrix.sh DEVICE` to request 30 FPS for all
+   six baseline modes, 60 seconds each. Pass a second argument to change the
+   duration per mode. The script prints negotiated mode, measured FPS, CPU,
+   captured and dropped frames, and acquisition errors. It saves the raw
+   telemetry, stderr and exit statuses in the printed evidence directory.
+   It continues after failed modes and exits nonzero if any mode fails, has
+   acquisition errors, or negotiates different dimensions. Compare measured
+   FPS and drops against your acceptance criteria. Exercise a 15 FPS
+   condition and confirm the telemetry reflects it.
 3. Use `avforge capture DEVICE --format yuyv --width 640 --height 480
    --seconds 10 --output raw.yuyv --json`. Verify raw lengths against stride and
    frame height. Set and read back a documented scalar control using
