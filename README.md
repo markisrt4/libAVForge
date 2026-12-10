@@ -17,6 +17,10 @@ Python 3.11 or later and a C compiler with Linux V4L2 headers are needed for
 the Linux package. Video device permissions are managed by the host. A
 separate CMake build installs the shared library and C header.
 
+On Debian or Ubuntu, run `bash scripts/setup_host.sh` to install the system
+packages for building and hardware acceptance. Install the Python package
+from your virtual environment.
+
 ```sh
 python -m pip install '.[record]'
 avforge doctor --json

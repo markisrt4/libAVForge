@@ -20,6 +20,25 @@ despite a 30 FPS request under different camera or lighting conditions.
 CPU percentages represent a single core and exclude some system processing.
 These short observations predate library acceptance.
 
+## Prepare a Debian or Ubuntu host
+
+Run the host setup script from the repository root. It installs the compiler,
+CMake, Linux userspace headers, Python tooling, USB and V4L2 diagnostics, and
+FFmpeg. Pass `--list` to inspect the package list. Only system package
+installation uses elevated privileges.
+
+```sh
+bash scripts/setup_host.sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install '.[record]'
+```
+
+If your virtual environment is already active, reuse it and run the pip
+command there after host setup. Choose a device marked `capture` in
+`avforge devices --json`. A node marked `metadata` can share the same camera
+identity and return empty video capabilities.
+
 ## Physical procedure
 
 1. Record the library revision, board, operating system, kernel, camera USB
