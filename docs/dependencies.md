@@ -20,7 +20,10 @@ system FFmpeg build may be used with a compatible source build of PyAV.
 MPEG-TS recording uses Annex B access units and a container-selected time
 base. NUT carries MJPEG with per-packet PTS. The recorder normalizes time to
 the first sample and then rescales to container ticks. It accepts H.264
-Baseline starting at an IDR with SPS and PPS and assigns DTS equal to PTS.
+Baseline and starts at the first IDR with available SPS and PPS. Parameter
+sets from earlier buffers are retained within a 64 KiB limit. The CLI reports
+startup packets skipped before the IDR separately from capture drops. The
+recorder assigns DTS equal to PTS.
 Keep acquisition timestamps separately if the original absolute clock
 origin or sub-tick precision is needed. The recorder checks available disk
 space before muxing and propagates mux, sync and close failures. An output

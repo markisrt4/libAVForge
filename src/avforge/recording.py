@@ -101,6 +101,9 @@ class Recorder:
         self.video = video
         self._reserve = min_free_bytes
         self._av = _load_muxer()
+        self._parameter_sets: dict[int, dict[bytes, None]] = {7: {}, 8: {}}
+        self._parameter_bytes = 0
+        self._startup_skipped_packets = 0
         self._first: int | None = None
         self._last: int | None = None
         self._domain: TimestampDomain | None = None
@@ -150,6 +153,44 @@ class Recorder:
                 raise
             exc.add_note(f"Recording finalization also failed: {error}")
 
+    @property
+    def startup_skipped_packets(self) -> int:
+        """! @brief Count input packets before a decodable H.264 start.
+        @return Number of packets not muxed as separate packets during startup.
+        """
+        return self._startup_skipped_packets
+
+    def _h264_payload(self, data: bytes) -> tuple[bytes | None, bool]:
+        headers = list(_START_CODE.finditer(data))
+        if not headers:
+            raise ValueError("Expected an Annex B H.264 access unit")
+        types = {header[1][0] & 31 for header in headers}
+        for index, header in enumerate(headers):
+            kind = header[1][0] & 31
+            if kind == 7 and data[header.end() : header.end() + 1] != b"\x42":
+                raise ValueError("H.264 passthrough requires Baseline SPS without reordering")
+            if self._first is None and kind in self._parameter_sets:
+                end = headers[index + 1].start() if index + 1 < len(headers) else len(data)
+                unit = data[header.start() : end]
+                sets = self._parameter_sets[kind]
+                if unit not in sets:
+                    self._parameter_bytes += len(unit)
+                    if self._parameter_bytes > 64 * 1024:
+                        raise ValueError("H.264 startup parameter sets exceed 64 KiB")
+                    sets[unit] = None
+
+        keyframe = 5 in types
+        if self._first is not None:
+            return data, keyframe
+        if not keyframe or not all(self._parameter_sets.values()):
+            self._startup_skipped_packets += 1
+            return None, False
+        if {7, 8} <= types:
+            return data, True
+        # Repeat both sets in decoding order when either arrived in an earlier packet.
+        prefix = b"".join(unit for sets in self._parameter_sets.values() for unit in sets)
+        return prefix + data, True
+
     def write(self, value: EncodedPacket) -> None:
         """! @brief Mux a complete access unit using its acquisition timestamp.
         @param value Encoded input from the configured stream.
@@ -163,30 +204,26 @@ class Recorder:
         if self._last is not None and value.timestamp.ns <= self._last:
             raise ValueError("Recording timestamps must increase")
         keyframe = value.keyframe
+        payload = value.data
         if self.video.pixel_format == PixelFormat.H264:
-            headers = list(_START_CODE.finditer(value.data))
-            nals = {match[1][0] & 31 for match in headers}
-            if not nals:
-                raise ValueError("Expected an Annex B H.264 access unit")
-            for header in headers:
-                profile = value.data[header.end() : header.end() + 1]
-                if header[1][0] & 31 == 7 and profile != b"\x42":
-                    raise ValueError("H.264 passthrough requires Baseline SPS without reordering")
-            keyframe = 5 in nals
-            if self._first is None and not {5, 7, 8} <= nals:
-                raise ValueError("H.264 recording must start with an IDR containing SPS and PPS")
+            prepared, keyframe = self._h264_payload(payload)
+            if prepared is None:
+                return
+            payload = prepared
         origin = value.timestamp.ns if self._first is None else self._first
-        packet = self._av.Packet(value.data)
+        packet = self._av.Packet(payload)
         packet.stream = self._stream
         packet.time_base = _TIME_BASE
         packet.pts = packet.dts = value.timestamp.ns - origin
         packet.is_keyframe = keyframe
         try:
-            self._space_check(len(value.data))
+            self._space_check(len(payload))
             self._container.mux(packet)
         except BaseException:
             self._failed = True
             raise
+        self._parameter_sets[7].clear()
+        self._parameter_sets[8].clear()
         self._first, self._last, self._domain = origin, value.timestamp.ns, value.timestamp.domain
 
     def close(self) -> None:
@@ -199,6 +236,10 @@ class Recorder:
             self._file.flush()
             os.fsync(self._file.fileno())
             if self._first is None:
+                if self.video.pixel_format == PixelFormat.H264:
+                    raise ValueError(
+                        "No H.264 IDR with SPS and PPS arrived before recording stopped"
+                    )
                 raise ValueError("Recording contains no media packets")
         finally:
             self._file.close()

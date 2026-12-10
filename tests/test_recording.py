@@ -108,11 +108,27 @@ def test_recorder_checks_initial_h264_access_unit(tmp_path, monkeypatch):
     monkeypatch.setattr(recording, "_load_muxer", lambda: muxer)
     mode = VideoFormat(PixelFormat.H264, 64, 64, Fraction(30))
     with recording.Recorder(tmp_path / "video.ts", mode, min_free_bytes=0) as recorder:
-        with pytest.raises(ValueError, match="SPS and PPS"):
-            recorder.write(_packet(b"\x00\x00\x01\x65\xff", mode, 1))
+        recorder.write(_packet(b"\x00\x00\x01\x65\xff", mode, 1))
+        assert recorder.startup_skipped_packets == 1
         with pytest.raises(ValueError, match="Baseline"):
             recorder.write(_packet(b"\x00\x00\x01\x67\x64", mode, 1))
         access_unit = b"\x00\x00\x01\x67\x42\x00\x00\x01\x68\x01\x00\x00\x01\x65\xff"
         recorder.write(_packet(access_unit, mode, 2))
     assert muxer.packets[0].data == access_unit
     assert muxer.packets[0].is_keyframe
+
+
+def test_h264_start_waits_for_idr_and_retains_separate_parameter_sets(tmp_path, monkeypatch):
+    muxer = FakeMuxer()
+    monkeypatch.setattr(recording, "_load_muxer", lambda: muxer)
+    mode = VideoFormat(PixelFormat.H264, 64, 64, Fraction(30))
+    sps = bytes.fromhex("0000016742ff")
+    pps = bytes.fromhex("00000168ff")
+    inter = bytes.fromhex("00000141ff")
+    idr = bytes.fromhex("00000165ff")
+    with recording.Recorder(tmp_path / "video.ts", mode, min_free_bytes=0) as recorder:
+        for time, payload in enumerate((inter, sps, pps, inter, idr, inter)):
+            recorder.write(_packet(payload, mode, time * 33_333_333))
+        assert recorder.startup_skipped_packets == 4
+    assert [packet.data for packet in muxer.packets] == [sps + pps + idr, inter]
+    assert [packet.pts for packet in muxer.packets] == [0, 33_333_333]

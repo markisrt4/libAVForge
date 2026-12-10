@@ -71,6 +71,7 @@ def _run_capture(args: argparse.Namespace) -> int:
         raise ValueError("Recording needs compressed camera output. Select h264 or mjpeg.")
     selector = cast(str, args.device)
     metrics = None
+    recorder = None
     failure = None
     try:
         for control in args.control:
@@ -114,7 +115,10 @@ def _run_capture(args: argparse.Namespace) -> int:
         failure = str(error)
     if failure is None and metrics is not None and not metrics.frames:
         failure = "Capture produced no frames"
-    _emit({"telemetry": metrics, "error": failure}, args.json)
+    result: dict[str, object] = {"telemetry": metrics, "error": failure}
+    if recorder is not None:
+        result["recording_startup_skipped_packets"] = recorder.startup_skipped_packets
+    _emit(result, args.json)
     return int(failure is not None)
 
 
