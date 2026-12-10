@@ -82,3 +82,6 @@ backward jumps contribute a discontinuity with unknown loss. Corrupt and empty
 buffers count as acquisition errors separately. Driver sequence numbers can
 miss losses upstream of the kernel. The peak buffer payload fraction measures
 memory utilization. V4L2 queue occupancy is unavailable through this API.
+
+The timed CLI treats an expired poll bounded by the run deadline as normal
+completion. Full capture poll timeouts still count as acquisition errors.

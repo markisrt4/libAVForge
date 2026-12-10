@@ -93,7 +93,9 @@ def _run_capture(args: argparse.Namespace) -> int:
                     deadline = time.monotonic() + args.seconds
                     while (remaining := deadline - time.monotonic()) > 0:
                         try:
-                            frame = session.read(min(remaining, 2.0))
+                            frame = session.read(
+                                min(remaining, 2.0), timeout_is_error=remaining > 2.0
+                            )
                         except OSError as error:
                             if error.errno in (errno.EAGAIN, errno.EBADMSG, errno.ETIMEDOUT):
                                 continue

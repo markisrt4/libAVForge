@@ -341,9 +341,12 @@ class Capture:
             self._handle = c.c_void_p()
             self._end = time.monotonic(), time.process_time()
 
-    def read(self, timeout_s: float = 2.0) -> EncodedPacket | VideoFrame:
+    def read(
+        self, timeout_s: float = 2.0, *, timeout_is_error: bool = True
+    ) -> EncodedPacket | VideoFrame:
         """! @brief Copy one frame into immutable storage and return its kernel metadata.
         @param timeout_s Poll timeout in seconds.
+        @param timeout_is_error Count an expired poll as an acquisition error.
         @return Raw frame or compressed packet.
         """
         if not self._handle:
@@ -356,7 +359,8 @@ class Capture:
             c.byref(frame),
         )
         if status:
-            self._errors += 1
+            if status != errno.ETIMEDOUT or timeout_is_error:
+                self._errors += 1
             if status in (errno.ENODEV, errno.ENXIO):
                 self._connected = False
                 self.close()

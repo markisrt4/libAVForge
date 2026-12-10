@@ -86,7 +86,7 @@ class FakeCapture:
 
     def avf_read(self, handle, timeout, storage, capacity, pointer):
         code, sequence, size = next(self.reads)
-        if code == errno.ENODEV:
+        if code in (errno.ENODEV, errno.ETIMEDOUT):
             return code
         frame = c.cast(pointer, c.POINTER(_Frame)).contents
         frame.sequence = sequence
@@ -156,3 +156,17 @@ def test_raw_capture_preserves_unclassified_clock_and_owns_data(monkeypatch):
     assert frame.timestamp.domain is TimestampDomain.UNKNOWN
     assert frame.timestamp.observed_monotonic_ns is not None
     assert frame.data == bytes(8)
+
+
+def test_final_poll_expiry_is_not_an_acquisition_error(monkeypatch):
+    fake = FakeCapture()
+    fake.reads = iter([(errno.ETIMEDOUT, 0, 0), (errno.ETIMEDOUT, 0, 0)])
+    monkeypatch.setattr(v4l2, "_library", lambda: fake)
+    mode = VideoFormat(PixelFormat.MJPEG, 640, 480, Fraction(30))
+    with v4l2.Capture("/dev/video9", mode) as capture:
+        with pytest.raises(TimeoutError):
+            capture.read(0.01, timeout_is_error=False)
+        assert capture.telemetry().errors == 0
+        with pytest.raises(TimeoutError):
+            capture.read(2.0)
+        assert capture.telemetry().errors == 1
