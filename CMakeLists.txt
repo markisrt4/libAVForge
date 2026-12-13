@@ -25,7 +25,8 @@ if(AVFORGE_V4L2 AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_include_directories(avforge_simulated_test PRIVATE include)
         target_compile_features(avforge_simulated_test PRIVATE c_std_11)
         target_link_options(avforge_simulated_test PRIVATE
-            -Wl,--wrap=ioctl -Wl,--wrap=mmap -Wl,--wrap=munmap -Wl,--wrap=poll)
+            -Wl,--wrap=ioctl -Wl,--wrap=mmap -Wl,--wrap=munmap
+            -Wl,--wrap=poll -Wl,--wrap=__poll_chk)
         add_test(NAME simulated-v4l2 COMMAND avforge_simulated_test)
     endif()
 endif()

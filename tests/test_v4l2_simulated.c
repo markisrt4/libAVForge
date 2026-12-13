@@ -118,6 +118,14 @@ int __wrap_poll(struct pollfd *descriptor, nfds_t count, int timeout)
     return 1;
 }
 
+/* Fortified glibc builds can route poll through the checked entry point. */
+int __wrap___poll_chk(struct pollfd *descriptor, nfds_t count, int timeout, size_t bytes)
+{
+    if (count > bytes / sizeof(*descriptor))
+        return reject(EINVAL);
+    return __wrap_poll(descriptor, count, timeout);
+}
+
 #define STRINGIFY_VALUE(value) #value
 #define STRINGIFY(value) STRINGIFY_VALUE(value)
 
