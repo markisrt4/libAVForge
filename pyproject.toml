@@ -1,0 +1,12 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.13"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "libAVForge"
+version = "0.1.0.dev0"
+dependencies = ["numpy>=1.23"]
+
+[tool.scikit-build.cmake.define]
+AVFORGE_PYTHON = "ON"
+BUILD_TESTING = "OFF"
