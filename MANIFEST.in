@@ -1,0 +1,7 @@
+include CMakeLists.txt Doxyfile forge-ci.toml
+recursive-include include *.h
+recursive-include native *.c
+recursive-include tests *.py *.c
+recursive-include docs *.md
+include scripts/setup_host.sh
+include scripts/benchmark_matrix.sh

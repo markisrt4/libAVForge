@@ -1,0 +1,43 @@
+schema_version = 1
+policy_version = 1
+language = "mixed"
+profile = "library"
+doxygen_root = "src/avforge"
+
+[documentation]
+doxygen_docstrings = true
+interface_contracts = true
+markdown_links = true
+mermaid_legends = true
+mermaid_legend_class = "forge-diagram-legend"
+doxygen_generate = true
+doxygen_version = "1.15.0"
+doxygen_config = "Doxyfile"
+
+[testing]
+faulthandler_timeout = 30
+timeout = 300
+verbose = true
+
+[quality]
+module_root = "src/avforge"
+max_module_lines = 500
+stages = ["check", "types", "docs", "size", "test", "build"]
+
+[native]
+source_roots = ["native", "include", "tests"]
+
+[native.build]
+directory = "build/forge-ci"
+configuration = "Debug"
+compiler = "gcc"
+jobs = 2
+warnings_as_errors = true
+
+[native.matrix]
+compilers = ["gcc", "clang"]
+configurations = ["Debug", "Release"]
+sanitizers = ["none", "undefined"]
+
+[native.documentation]
+config = "Doxyfile"
