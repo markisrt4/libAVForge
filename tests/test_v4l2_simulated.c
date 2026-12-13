@@ -6,7 +6,6 @@
 #include <poll.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include <string.h>
 #include <sys/mman.h>
 
 static unsigned char buffers[2][16];
@@ -119,10 +118,13 @@ int __wrap_poll(struct pollfd *descriptor, nfds_t count, int timeout)
     return 1;
 }
 
+#define STRINGIFY_VALUE(value) #value
+#define STRINGIFY(value) STRINGIFY_VALUE(value)
+
 #define CHECK(expression)                                                                          \
     do {                                                                                           \
         if (!(expression)) {                                                                       \
-            fprintf(stderr, "%s:%d: %s failed\n", __FILE__, __LINE__, #expression);                \
+            fputs(__FILE__ ":" STRINGIFY(__LINE__) ": " #expression " failed\n", stderr);          \
             goto fail;                                                                             \
         }                                                                                          \
     } while (0)
@@ -141,7 +143,8 @@ int main(void)
     avf_mode actual = {0};
     avf_frame frame = {0};
     unsigned char payload[16] = {0};
-    memset(buffers[0], 0xa5, sizeof(buffers[0]));
+    for (size_t index = 0; index < sizeof(buffers[0]); ++index)
+        buffers[0][index] = 0xa5;
 
     CHECK(avf_open("/dev/null", 1, &session) == 0);
     CHECK(avf_start(session, &requested, &actual) == 0);
@@ -152,7 +155,7 @@ int main(void)
     CHECK(avf_read(session, 1, payload, sizeof(payload), &frame) == 0 && queued == 4);
     CHECK(frame.size == 8 && frame.sequence == 6 && frame.timestamp_ns == INT64_C(4000005000));
     CHECK(frame.flags == V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC && payload[0] == 0xa5);
-    memset(buffers[0], 0, sizeof(buffers[0]));
+    buffers[0][0] = 0;
     CHECK(payload[0] == 0xa5);
     avf_close(session);
     session = NULL;

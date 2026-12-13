@@ -5,23 +5,24 @@
 #include <linux/videodev2.h>
 #include <poll.h>
 #include <stdlib.h>
-#include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
 #define AVF_MAX_BUFFERS 32
 
+/** One driver-owned buffer mapped into the process. */
 struct mapping {
-    void *address;
-    size_t length;
+    void *address; /**< Start of the mapped region. */
+    size_t length; /**< Length of the mapped region in bytes. */
 };
 
+/** Private state behind a Linux V4L2 capture handle. */
 struct avf_session {
-    int fd;
-    unsigned count;
-    int streaming;
-    struct mapping mappings[AVF_MAX_BUFFERS];
+    int fd;                                   /**< Open device file descriptor. */
+    unsigned count;                           /**< Number of active mappings. */
+    int streaming;                            /**< Nonzero after streaming starts successfully. */
+    struct mapping mappings[AVF_MAX_BUFFERS]; /**< Buffers indexed by their V4L2 slot. */
 };
 
 static int call(int fd, unsigned long operation, void *argument)
@@ -33,9 +34,17 @@ static int call(int fd, unsigned long operation, void *argument)
     return result < 0 ? errno : 0;
 }
 
+/* The caller validates both extents and supplies non-overlapping storage. */
+static void copy_bytes(unsigned char *restrict target, const unsigned char *restrict source,
+                       size_t length)
+{
+    for (size_t index = 0; index < length; ++index)
+        target[index] = source[index];
+}
+
 static void copy_name(char target[32], const void *source)
 {
-    memcpy(target, source, 31);
+    copy_bytes((unsigned char *)target, source, 31);
     target[31] = 0;
 }
 
@@ -356,7 +365,7 @@ int avf_read(avf_session *session, int timeout_ms, void *data, size_t capacity, 
     if (buffer.bytesused > mapping->length || buffer.bytesused > capacity)
         error = EMSGSIZE;
     else {
-        memcpy(data, mapping->address, buffer.bytesused);
+        copy_bytes(data, mapping->address, buffer.bytesused);
         *frame = (avf_frame){.size = buffer.bytesused,
                              .sequence = buffer.sequence,
                              .flags = buffer.flags,

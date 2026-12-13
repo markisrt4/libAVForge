@@ -13,11 +13,11 @@ int main(void)
     char byte = 0;
 
     if (avf_open("/dev/null/absent", 0, &session) != ENOTDIR || session != NULL) {
-        fprintf(stderr, "Opening an invalid path must report ENOTDIR\n");
+        fputs("Opening an invalid path must report ENOTDIR\n", stderr);
         return 1;
     }
     if (avf_probe("/dev/null", &device) != ENOTTY) {
-        fprintf(stderr, "Probe must reject a non-V4L2 descriptor\n");
+        fputs("Probe must reject a non-V4L2 descriptor\n", stderr);
         return 1;
     }
     if (avf_open("/dev/null", 1, &session) != 0 || session == NULL)
@@ -27,7 +27,7 @@ int main(void)
     avf_close(session);
     avf_close(NULL);
     if (read_error != EINVAL || start_error != EINVAL) {
-        fprintf(stderr, "Read before start and an invalid buffer request must fail\n");
+        fputs("Read before start and an invalid buffer request must fail\n", stderr);
         return 1;
     }
     return 0;
