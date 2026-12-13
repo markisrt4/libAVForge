@@ -1,3 +1,4 @@
+#include <avforge/association.hpp>
 #include <avforge/camera.hpp>
 #include <pybind11/stl.h>
 #include <avforge/frame.hpp>
@@ -8,6 +9,10 @@ namespace py = pybind11;
 using namespace avforge;
 
 PYBIND11_MODULE(avforge, m) {
+    m.def("match_boxes", [](const std::vector<Box>& tracks,
+                            const std::vector<Box>& detections) {
+        return match_boxes(tracks, detections);
+    }, py::call_guard<py::gil_scoped_release>());
     py::class_<CameraFrame, std::shared_ptr<CameraFrame>>(m, "CameraFrame")
         .def(py::init([](py::array image, double time, std::uint64_t seq) {
             if (!image.dtype().is(py::dtype::of<std::uint8_t>()) ||

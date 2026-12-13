@@ -4,9 +4,16 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "libAVForge"
-version = "0.1.0.dev0"
+version = "0.1.0.dev1"
+requires-python = ">=3.10"
 dependencies = ["numpy>=1.23"]
 
 [tool.scikit-build.cmake.define]
 AVFORGE_PYTHON = "ON"
 BUILD_TESTING = "OFF"
+
+[tool.scikit-build]
+wheel.packages = ["python/avforge_vision"]
+
+[project.optional-dependencies]
+ai = ["ultralytics", "supervision==0.28.0"]
