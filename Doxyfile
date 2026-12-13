@@ -10,3 +10,5 @@ WARN_AS_ERROR = YES
 WARN_IF_UNDOCUMENTED = YES
 WARN_NO_PARAMDOC = YES
 QUIET = YES
+# Python implementation symbols use a leading underscore.
+EXCLUDE_SYMBOLS = "_*" "*::_*" "*._*"

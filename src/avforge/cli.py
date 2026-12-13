@@ -85,11 +85,13 @@ def _run_capture(args: argparse.Namespace) -> int:
                 with ExitStack() as stack:
                     recorder = (
                         stack.enter_context(Recorder(Path(args.output), session.negotiated))
-                        if args.command == "record" else None
+                        if args.command == "record"
+                        else None
                     )
                     output = (
                         stack.enter_context(Path(args.output).open("xb"))
-                        if args.command == "capture" and args.output else None
+                        if args.command == "capture" and args.output
+                        else None
                     )
                     deadline = time.monotonic() + args.seconds
                     while (remaining := deadline - time.monotonic()) > 0:

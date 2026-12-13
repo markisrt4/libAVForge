@@ -29,8 +29,19 @@ def test_ffmpeg_passthrough_preserves_payload_and_intervals(
     if ffmpeg is None:
         pytest.skip("FFmpeg executable is needed to generate an independent test fixture")
     arguments = [
-        ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=size=64x64:rate=30",
-        "-frames:v", "1", "-threads", "1", "-c:v", codec,
+        ffmpeg,
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=size=64x64:rate=30",
+        "-frames:v",
+        "1",
+        "-threads",
+        "1",
+        "-c:v",
+        codec,
     ]
     if pixel_format == PixelFormat.H264:
         arguments += ["-profile:v", "baseline", "-tune", "zerolatency"]

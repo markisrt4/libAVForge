@@ -12,40 +12,64 @@
 extern "C" {
 #endif
 
+/** Opaque handle for a V4L2 device session. */
 typedef struct avf_session avf_session;
 
+/** Effective capabilities and identity of a queried node. */
 typedef struct {
-    uint32_t flags; /**< Effective V4L2 device capabilities. */
-    char name[32];
-    char bus[32];
+    uint32_t flags;      /**< Effective V4L2 device capabilities. */
+    char name[32];       /**< Null-terminated kernel card name. */
+    char bus[32];        /**< Null-terminated kernel bus identifier. */
     uint32_t codec_kind; /**< 1 decoder, 2 encoder, 0 indeterminate. */
 } avf_device;
 
+/** Requested or negotiated video mode. */
 typedef struct {
-    uint32_t pixel_format; /**< Little-endian V4L2 FOURCC. */
-    uint32_t width, height, stride;
-    uint32_t interval_numerator, interval_denominator; /**< Seconds per frame. */
-    uint32_t buffers, capacity; /**< MMAP buffer count and largest size in bytes. */
+    uint32_t pixel_format;         /**< Little-endian V4L2 FOURCC. */
+    uint32_t width;                /**< Frame width in pixels. */
+    uint32_t height;               /**< Frame height in pixels. */
+    uint32_t stride;               /**< Bytes per row as reported by the driver. */
+    uint32_t interval_numerator;   /**< Numerator of the frame interval in seconds. */
+    uint32_t interval_denominator; /**< Denominator of the frame interval in seconds. */
+    uint32_t buffers;              /**< Number of MMAP buffers. */
+    uint32_t capacity;             /**< Largest MMAP buffer size in bytes. */
 } avf_mode;
 
+/** A discrete entry or range returned by dimension or timing enumeration. */
 typedef struct {
-    uint32_t type; /**< V4L2 discrete, continuous or stepwise enumeration type. */
-    uint32_t min_width, max_width, step_width;
-    uint32_t min_height, max_height, step_height;
-    uint32_t min_num, min_den, max_num, max_den, step_num, step_den;
+    uint32_t type;        /**< V4L2 discrete, continuous or stepwise enumeration type. */
+    uint32_t min_width;   /**< Minimum width in pixels. */
+    uint32_t max_width;   /**< Maximum width in pixels. */
+    uint32_t step_width;  /**< Width step in pixels. */
+    uint32_t min_height;  /**< Minimum height in pixels. */
+    uint32_t max_height;  /**< Maximum height in pixels. */
+    uint32_t step_height; /**< Height step in pixels. */
+    uint32_t min_num;     /**< Numerator of the minimum frame interval in seconds. */
+    uint32_t min_den;     /**< Denominator of the minimum frame interval in seconds. */
+    uint32_t max_num;     /**< Numerator of the maximum frame interval in seconds. */
+    uint32_t max_den;     /**< Denominator of the maximum frame interval in seconds. */
+    uint32_t step_num;    /**< Numerator of the frame interval step in seconds. */
+    uint32_t step_den;    /**< Denominator of the frame interval step in seconds. */
 } avf_range;
 
+/** Driver-reported camera control. */
 typedef struct {
-    uint32_t id, type, flags;
-    int64_t minimum, maximum, default_value;
-    uint64_t step;
-    char name[32];
+    uint32_t id;           /**< V4L2 control identifier. */
+    uint32_t type;         /**< V4L2 control type. */
+    uint32_t flags;        /**< V4L2 control flags. */
+    int64_t minimum;       /**< Minimum supported scalar value. */
+    int64_t maximum;       /**< Maximum supported scalar value. */
+    int64_t default_value; /**< Driver default value. */
+    uint64_t step;         /**< Scalar increment in control-specific units. */
+    char name[32];         /**< Null-terminated control name. */
 } avf_control;
 
+/** Capture metadata for a copied frame or compressed packet. */
 typedef struct {
-    size_t size; /**< Bytes copied into caller-owned storage. */
+    size_t size;          /**< Bytes copied into caller-owned storage. */
     int64_t timestamp_ns; /**< Original kernel timestamp converted to nanoseconds. */
-    uint32_t sequence, flags; /**< Original V4L2 sequence and buffer flags. */
+    uint32_t sequence;    /**< Original V4L2 frame sequence number. */
+    uint32_t flags;       /**< Original V4L2 buffer flags. */
 } avf_frame;
 
 /** Query device identity and node capabilities.

@@ -12,7 +12,7 @@ from fractions import Fraction
 from pathlib import Path
 from types import TracebackType
 
-from ._native import _Control, _Device, _Frame, _Mode, _Range, _check, _library
+from ._native import _check, _Control, _Device, _Frame, _library, _Mode, _Range
 from .media import (
     CameraControl,
     DeviceCapabilities,
@@ -66,11 +66,11 @@ def devices() -> tuple[MediaDevice, ...]:
     serial_locations: dict[str, set[Path]] = {}
     for port in Path("/sys/bus/usb/devices").glob("*"):
         try:
-            serial = (port / "serial").read_text().strip()
+            port_serial = (port / "serial").read_text().strip()
         except OSError:
             continue
-        if serial and (port / "idVendor").is_file():
-            serial_locations.setdefault(serial, set()).add(port.resolve())
+        if port_serial and (port / "idVendor").is_file():
+            serial_locations.setdefault(port_serial, set()).add(port.resolve())
     found = []
     for node in sorted(Path("/dev").glob("video*")):
         if not node.name[5:].isdigit():
@@ -86,9 +86,7 @@ def devices() -> tuple[MediaDevice, ...]:
             )
         except OSError as error:
             device = MediaDevice(str(node), node.name, DeviceKind.UNAVAILABLE, error=str(error))
-        found.append(
-            replace(device, persistent_paths=tuple(aliases.get(node, ())), serial=serial)
-        )
+        found.append(replace(device, persistent_paths=tuple(aliases.get(node, ())), serial=serial))
     return tuple(
         replace(
             device,
@@ -193,8 +191,14 @@ def _controls(handle: c.c_void_p) -> Iterator[CameraControl]:
             raise OSError(errno.EPROTO, "driver did not advance control enumeration")
         previous = value.id
         yield CameraControl(
-            value.id, os.fsdecode(value.name), value.type, value.flags, value.minimum,
-            value.maximum, value.step, value.default,
+            value.id,
+            os.fsdecode(value.name),
+            value.type,
+            value.flags,
+            value.minimum,
+            value.maximum,
+            value.step,
+            value.default,
         )
 
 
@@ -220,8 +224,9 @@ def frame_periods(
     if not 0 < width < 2**32 or not 0 < height < 2**32:
         raise ValueError("Dimensions must be positive 32-bit integers")
     with _open(selector) as handle:
-        return tuple(_periods(handle, int.from_bytes(pixel_format.value.encode(), "little"),
-                              width, height))
+        return tuple(
+            _periods(handle, int.from_bytes(pixel_format.value.encode(), "little"), width, height)
+        )
 
 
 def set_control(selector: str, control: int, value: int) -> int:
@@ -270,17 +275,22 @@ class Capture:
 
     def __init__(self, selector: str, requested: VideoFormat, buffers: int = 4) -> None:
         """! @brief Open and start a capture session.
+        @param self Instance of this class.
         @param selector Device path or serial selector.
         @param requested Desired mode including a positive frame rate.
         @param buffers Requested bounded MMAP buffer count.
         """
         fps = requested.fps
         if (
-            fps is None or not 0 < fps.numerator < 2**32 or not 0 < fps.denominator < 2**32
-            or not 0 < requested.width < 2**32 or not 0 < requested.height < 2**32
+            fps is None
+            or not 0 < fps.numerator < 2**32
+            or not 0 < fps.denominator < 2**32
+            or not 0 < requested.width < 2**32
+            or not 0 < requested.height < 2**32
             or not 2 <= buffers <= 32
         ):
             raise ValueError("Invalid capture dimensions, frame rate or buffer count")
+        ## Requested capture format.
         self.requested = requested
         self._handle = c.c_void_p()
         self._mode = _Mode()
@@ -302,10 +312,13 @@ class Capture:
             "open capture",
         )
         try:
-            _check(_library().avf_start(self._handle, c.byref(request), c.byref(self._mode)),
-                   "start capture")
+            _check(
+                _library().avf_start(self._handle, c.byref(request), c.byref(self._mode)),
+                "start capture",
+            )
             mode = self._mode
             negotiated_fps = Fraction(mode.den, mode.num) if mode.num and mode.den else None
+            ## Driver-verified capture format.
             self.negotiated = VideoFormat(
                 requested.pixel_format, mode.width, mode.height, negotiated_fps, mode.stride
             )
@@ -319,15 +332,19 @@ class Capture:
 
     def __enter__(self) -> "Capture":
         """! @brief Enter the active session.
+        @param self Instance of this class.
         @return Active capture session.
         """
         return self
 
     def __exit__(
-        self, exc_type: type[BaseException] | None, exc: BaseException | None,
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
         """! @brief Release the session on context exit.
+        @param self Instance of this class.
         @param exc_type Exception class, if any.
         @param exc Exception value, if any.
         @param traceback Exception traceback, if any.
@@ -335,7 +352,10 @@ class Capture:
         self.close()
 
     def close(self) -> None:
-        """! @brief Release the device and all kernel buffers."""
+        """! @brief Release the device and all kernel buffers.
+        @param self Instance of this class.
+        @retval None No value is returned.
+        """
         if self._handle:
             _library().avf_close(self._handle)
             self._handle = c.c_void_p()
@@ -345,6 +365,7 @@ class Capture:
         self, timeout_s: float = 2.0, *, timeout_is_error: bool = True
     ) -> EncodedPacket | VideoFrame:
         """! @brief Copy one frame into immutable storage and return its kernel metadata.
+        @param self Instance of this class.
         @param timeout_s Poll timeout in seconds.
         @param timeout_is_error Count an expired poll as an acquisition error.
         @return Raw frame or compressed packet.
@@ -355,7 +376,10 @@ class Capture:
             raise ValueError("Invalid capture timeout")
         frame = _Frame()
         status = _library().avf_read(
-            self._handle, math.ceil(timeout_s * 1000), self._storage, self._mode.capacity,
+            self._handle,
+            math.ceil(timeout_s * 1000),
+            self._storage,
+            self._mode.capacity,
             c.byref(frame),
         )
         if status:
@@ -393,26 +417,36 @@ class Capture:
             return VideoFrame(data, self.negotiated, timestamp, frame.sequence)
         self._packets += 1
         return EncodedPacket(
-            data, self.negotiated, timestamp, frame.sequence,
+            data,
+            self.negotiated,
+            timestamp,
+            frame.sequence,
             self.negotiated.pixel_format == PixelFormat.MJPEG or bool(frame.flags & 8),
         )
 
     def telemetry(self) -> Telemetry:
         """! @brief Report rates measured from samples and current process utilization.
+        @param self Instance of this class.
         @return Capture telemetry snapshot.
         """
         now, cpu = self._end or (time.monotonic(), time.process_time())
         elapsed = now - self._start
         span = self._last - self._first if self._last is not None and self._first is not None else 0
         return Telemetry(
-            self.requested, self.negotiated, self._frames, self._packets, self._dropped,
-            self._discontinuities, self._errors, self._corrupt,
+            self.requested,
+            self.negotiated,
+            self._frames,
+            self._packets,
+            self._dropped,
+            self._discontinuities,
+            self._errors,
+            self._corrupt,
             (self._frames - 1) / span if span else None,
             8 * self._bytes / elapsed if elapsed else None,
-            self._latency, self._mode.buffers if self._handle else 0,
-            self._peak_payload / self._mode.capacity, self._connected if self._handle else (
-                False if self._connected is False else None
-            ),
+            self._latency,
+            self._mode.buffers if self._handle else 0,
+            self._peak_payload / self._mode.capacity,
+            self._connected if self._handle else (False if self._connected is False else None),
             (cpu - self._cpu_start) / elapsed if elapsed else None,
             _resident_memory(),
         )

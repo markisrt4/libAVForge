@@ -93,8 +93,7 @@ void *__wrap_mmap(void *address, size_t length, int protection, int flags, int f
     (void)protection;
     (void)flags;
     (void)fd;
-    if (length != sizeof(buffers[0]) ||
-        (offset != 0 && offset != (off_t)sizeof(buffers[0]))) {
+    if (length != sizeof(buffers[0]) || (offset != 0 && offset != (off_t)sizeof(buffers[0]))) {
         errno = EINVAL;
         return MAP_FAILED;
     }
@@ -120,12 +119,12 @@ int __wrap_poll(struct pollfd *descriptor, nfds_t count, int timeout)
     return 1;
 }
 
-#define CHECK(expression)                                                                           \
-    do {                                                                                            \
-        if (!(expression)) {                                                                        \
+#define CHECK(expression)                                                                          \
+    do {                                                                                           \
+        if (!(expression)) {                                                                       \
             fprintf(stderr, "%s:%d: %s failed\n", __FILE__, __LINE__, #expression);                \
-            goto fail;                                                                              \
-        }                                                                                           \
+            goto fail;                                                                             \
+        }                                                                                          \
     } while (0)
 
 int main(void)

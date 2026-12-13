@@ -31,6 +31,7 @@ class _Container(Protocol):
 
     def add_mux_stream(self, codec_name: str, rate: Fraction | None, **kwargs: int) -> object:
         """! @brief Create a stream for pre-encoded media.
+        @param self Instance of this class.
         @param codec_name FFmpeg codec name.
         @param rate Nominal frame rate in Hz or None.
         @param kwargs Video dimension properties.
@@ -40,12 +41,16 @@ class _Container(Protocol):
 
     def mux(self, packet: _Packet) -> None:
         """! @brief Write an existing encoded packet.
+        @param self Instance of this class.
         @param packet Encoded access unit with container timing.
         """
         ...
 
     def close(self) -> None:
-        """! @brief Complete the container and release PyAV resources."""
+        """! @brief Complete the container and release PyAV resources.
+        @param self Instance of this class.
+        @retval None No value is returned.
+        """
         ...
 
 
@@ -54,6 +59,7 @@ class _PyAV(Protocol):
 
     def open(self, file: BinaryIO, *, mode: str, format: str) -> _Container:
         """! @brief Open a file for muxing.
+        @param self Instance of this class.
         @param file Exclusive output stream.
         @param mode Access mode.
         @param format FFmpeg container name.
@@ -63,6 +69,7 @@ class _PyAV(Protocol):
 
     def Packet(self, data: bytes) -> _Packet:
         """! @brief Wrap compressed payload.
+        @param self Instance of this class.
         @param data Encoded access unit.
         @return Muxable media packet.
         """
@@ -83,6 +90,7 @@ class Recorder:
         self, path: Path, video: VideoFormat, min_free_bytes: int = 16 * 1024 * 1024
     ) -> None:
         """! @brief Create an exclusive output and configure its compressed stream.
+        @param self Instance of this class.
         @param path New .ts path for H.264 or .nut path for MJPEG.
         @param video Negotiated source format.
         @param min_free_bytes Minimum free filesystem space to keep available.
@@ -97,7 +105,9 @@ class Recorder:
         codec, container_name, suffix = profile
         if path.suffix.lower() != suffix or min_free_bytes < 0:
             raise ValueError(f"{codec} recording requires {suffix} and a nonnegative reserve")
+        ## Output path for this recording.
         self.path = path
+        ## Input format required by the recording.
         self.video = video
         self._reserve = min_free_bytes
         self._av = _load_muxer()
@@ -133,15 +143,19 @@ class Recorder:
 
     def __enter__(self) -> "Recorder":
         """! @brief Enter the recording context.
+        @param self Instance of this class.
         @return Open recorder.
         """
         return self
 
     def __exit__(
-        self, exc_type: type[BaseException] | None, exc: BaseException | None,
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
         """! @brief Finalize recording at context exit.
+        @param self Instance of this class.
         @param exc_type Exception class, if any.
         @param exc Exception value, if any.
         @param traceback Exception traceback, if any.
@@ -156,6 +170,7 @@ class Recorder:
     @property
     def startup_skipped_packets(self) -> int:
         """! @brief Count input packets before a decodable H.264 start.
+        @param self Instance of this class.
         @return Number of packets not muxed as separate packets during startup.
         """
         return self._startup_skipped_packets
@@ -193,7 +208,9 @@ class Recorder:
 
     def write(self, value: EncodedPacket) -> None:
         """! @brief Mux a complete access unit using its acquisition timestamp.
+        @param self Instance of this class.
         @param value Encoded input from the configured stream.
+        @retval None No value is returned.
         """
         if self._closed or self._failed:
             raise ValueError("Recorder is closed or failed")
@@ -227,7 +244,10 @@ class Recorder:
         self._first, self._last, self._domain = origin, value.timestamp.ns, value.timestamp.domain
 
     def close(self) -> None:
-        """! @brief Write the trailer, flush and sync the output, then release resources."""
+        """! @brief Write the trailer, flush and sync the output, then release resources.
+        @param self Instance of this class.
+        @retval None No value is returned.
+        """
         if self._closed:
             return
         self._closed = True

@@ -95,10 +95,10 @@ static int query(int fd, avf_device *device)
     device->codec_kind = 0;
     if (device->flags & (V4L2_CAP_VIDEO_M2M | V4L2_CAP_VIDEO_M2M_MPLANE)) {
         int multi = device->flags & V4L2_CAP_VIDEO_M2M_MPLANE;
-        unsigned output = format_classes(fd, multi ? V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE :
-                                                      V4L2_BUF_TYPE_VIDEO_OUTPUT);
-        unsigned capture = format_classes(fd, multi ? V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE :
-                                                       V4L2_BUF_TYPE_VIDEO_CAPTURE);
+        unsigned output = format_classes(fd, multi ? V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE
+                                                   : V4L2_BUF_TYPE_VIDEO_OUTPUT);
+        unsigned capture = format_classes(fd, multi ? V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE
+                                                    : V4L2_BUF_TYPE_VIDEO_CAPTURE);
         if (output == 2 && capture == 1)
             device->codec_kind = 1;
         if (output == 1 && capture == 2)
@@ -152,10 +152,10 @@ int avf_size(avf_session *session, uint32_t format, uint32_t index, avf_range *r
 
 int avf_interval(avf_session *session, const avf_mode *mode, uint32_t index, avf_range *range)
 {
-    struct v4l2_frmivalenum interval = {
-        .index = index, .pixel_format = mode->pixel_format,
-        .width = mode->width, .height = mode->height
-    };
+    struct v4l2_frmivalenum interval = {.index = index,
+                                        .pixel_format = mode->pixel_format,
+                                        .width = mode->width,
+                                        .height = mode->height};
     int error = call(session->fd, VIDIOC_ENUM_FRAMEINTERVALS, &interval);
     if (error)
         return error;
@@ -180,10 +180,13 @@ int avf_next_control(avf_session *session, uint32_t previous, avf_control *contr
     int error = call(session->fd, VIDIOC_QUERY_EXT_CTRL, &info);
     if (error)
         return error;
-    *control = (avf_control){
-        .id = info.id, .type = info.type, .flags = info.flags, .minimum = info.minimum,
-        .maximum = info.maximum, .default_value = info.default_value, .step = info.step
-    };
+    *control = (avf_control){.id = info.id,
+                             .type = info.type,
+                             .flags = info.flags,
+                             .minimum = info.minimum,
+                             .maximum = info.maximum,
+                             .default_value = info.default_value,
+                             .step = info.step};
     copy_name(control->name, info.name);
     return 0;
 }
@@ -231,11 +234,11 @@ static int configure(avf_session *session, const avf_mode *request, avf_mode *ac
     if (!(device.flags & V4L2_CAP_VIDEO_CAPTURE) || !(device.flags & V4L2_CAP_STREAMING) ||
         device.flags & (V4L2_CAP_VIDEO_M2M | V4L2_CAP_VIDEO_M2M_MPLANE))
         return ENOTSUP;
-    struct v4l2_format format = {
-        .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
-        .fmt.pix = {.width = request->width, .height = request->height,
-                    .pixelformat = request->pixel_format, .field = V4L2_FIELD_ANY}
-    };
+    struct v4l2_format format = {.type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+                                 .fmt.pix = {.width = request->width,
+                                             .height = request->height,
+                                             .pixelformat = request->pixel_format,
+                                             .field = V4L2_FIELD_ANY}};
     error = call(session->fd, VIDIOC_S_FMT, &format);
     if (!error)
         error = call(session->fd, VIDIOC_G_FMT, &format);
@@ -243,10 +246,10 @@ static int configure(avf_session *session, const avf_mode *request, avf_mode *ac
         return error;
     if (format.fmt.pix.pixelformat != request->pixel_format)
         return ENOTSUP;
-    *actual = (avf_mode){
-        .pixel_format = format.fmt.pix.pixelformat, .width = format.fmt.pix.width,
-        .height = format.fmt.pix.height, .stride = format.fmt.pix.bytesperline
-    };
+    *actual = (avf_mode){.pixel_format = format.fmt.pix.pixelformat,
+                         .width = format.fmt.pix.width,
+                         .height = format.fmt.pix.height,
+                         .stride = format.fmt.pix.bytesperline};
 
     struct v4l2_streamparm params = {.type = V4L2_BUF_TYPE_VIDEO_CAPTURE};
     error = call(session->fd, VIDIOC_G_PARM, &params);
@@ -255,9 +258,8 @@ static int configure(avf_session *session, const avf_mode *request, avf_mode *ac
     if (error)
         return error;
     if (params.parm.capture.capability & V4L2_CAP_TIMEPERFRAME) {
-        params.parm.capture.timeperframe = (struct v4l2_fract){
-            request->interval_numerator, request->interval_denominator
-        };
+        params.parm.capture.timeperframe =
+            (struct v4l2_fract){request->interval_numerator, request->interval_denominator};
         error = call(session->fd, VIDIOC_S_PARM, &params);
         if (!error)
             error = call(session->fd, VIDIOC_G_PARM, &params);
@@ -273,13 +275,12 @@ static int queue_buffers(avf_session *session, unsigned count, avf_mode *actual)
 {
     for (unsigned index = 0; index < count; ++index) {
         struct v4l2_buffer buffer = {
-            .type = V4L2_BUF_TYPE_VIDEO_CAPTURE, .memory = V4L2_MEMORY_MMAP, .index = index
-        };
+            .type = V4L2_BUF_TYPE_VIDEO_CAPTURE, .memory = V4L2_MEMORY_MMAP, .index = index};
         int error = call(session->fd, VIDIOC_QUERYBUF, &buffer);
         if (error)
             return error;
-        void *address = mmap(NULL, buffer.length, PROT_READ | PROT_WRITE, MAP_SHARED,
-                             session->fd, buffer.m.offset);
+        void *address = mmap(NULL, buffer.length, PROT_READ | PROT_WRITE, MAP_SHARED, session->fd,
+                             buffer.m.offset);
         if (address == MAP_FAILED)
             return errno;
         session->mappings[index] = (struct mapping){address, buffer.length};
@@ -301,17 +302,15 @@ int avf_start(avf_session *session, const avf_mode *requested, avf_mode *actual)
         requested->pixel_format != V4L2_PIX_FMT_MJPEG &&
         requested->pixel_format != V4L2_PIX_FMT_YUYV)
         return ENOTSUP;
-    if (requested->buffers < 2 || requested->buffers > AVF_MAX_BUFFERS ||
-        !requested->width || !requested->height ||
-        !requested->interval_numerator || !requested->interval_denominator)
+    if (requested->buffers < 2 || requested->buffers > AVF_MAX_BUFFERS || !requested->width ||
+        !requested->height || !requested->interval_numerator || !requested->interval_denominator)
         return EINVAL;
     int error = configure(session, requested, actual);
     if (error)
         return error;
-    struct v4l2_requestbuffers buffers = {
-        .type = V4L2_BUF_TYPE_VIDEO_CAPTURE, .memory = V4L2_MEMORY_MMAP,
-        .count = requested->buffers
-    };
+    struct v4l2_requestbuffers buffers = {.type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+                                          .memory = V4L2_MEMORY_MMAP,
+                                          .count = requested->buffers};
     error = call(session->fd, VIDIOC_REQBUFS, &buffers);
     if (error)
         return error;
@@ -347,9 +346,7 @@ int avf_read(avf_session *session, int timeout_ms, void *data, size_t capacity, 
         return ENODEV;
     if (!(descriptor.revents & POLLIN))
         return EIO;
-    struct v4l2_buffer buffer = {
-        .type = V4L2_BUF_TYPE_VIDEO_CAPTURE, .memory = V4L2_MEMORY_MMAP
-    };
+    struct v4l2_buffer buffer = {.type = V4L2_BUF_TYPE_VIDEO_CAPTURE, .memory = V4L2_MEMORY_MMAP};
     int error = call(session->fd, VIDIOC_DQBUF, &buffer);
     if (error)
         return error;
@@ -360,11 +357,11 @@ int avf_read(avf_session *session, int timeout_ms, void *data, size_t capacity, 
         error = EMSGSIZE;
     else {
         memcpy(data, mapping->address, buffer.bytesused);
-        *frame = (avf_frame){
-            .size = buffer.bytesused, .sequence = buffer.sequence, .flags = buffer.flags,
-            .timestamp_ns = (int64_t)buffer.timestamp.tv_sec * 1000000000 +
-                            (int64_t)buffer.timestamp.tv_usec * 1000
-        };
+        *frame = (avf_frame){.size = buffer.bytesused,
+                             .sequence = buffer.sequence,
+                             .flags = buffer.flags,
+                             .timestamp_ns = (int64_t)buffer.timestamp.tv_sec * 1000000000 +
+                                             (int64_t)buffer.timestamp.tv_usec * 1000};
     }
     int queue_error = call(session->fd, VIDIOC_QBUF, &buffer);
     return queue_error ? queue_error : error;

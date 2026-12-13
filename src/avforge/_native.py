@@ -9,7 +9,9 @@ from functools import cache
 
 class _Device(c.Structure):
     _fields_ = [
-        ("flags", c.c_uint32), ("name", c.c_char * 32), ("bus", c.c_char * 32),
+        ("flags", c.c_uint32),
+        ("name", c.c_char * 32),
+        ("bus", c.c_char * 32),
         ("codec_kind", c.c_uint32),
     ]
     codec_kind: int
@@ -37,8 +39,19 @@ class _Range(c.Structure):
     _fields_ = [
         (name, c.c_uint32)
         for name in (
-            "type", "min_width", "max_width", "step_width", "min_height", "max_height",
-            "step_height", "min_num", "min_den", "max_num", "max_den", "step_num", "step_den",
+            "type",
+            "min_width",
+            "max_width",
+            "step_width",
+            "min_height",
+            "max_height",
+            "step_height",
+            "min_num",
+            "min_den",
+            "max_num",
+            "max_den",
+            "step_num",
+            "step_den",
         )
     ]
     type: int
@@ -58,9 +71,14 @@ class _Range(c.Structure):
 
 class _Control(c.Structure):
     _fields_ = [
-        ("id", c.c_uint32), ("type", c.c_uint32), ("flags", c.c_uint32),
-        ("minimum", c.c_int64), ("maximum", c.c_int64), ("default", c.c_int64),
-        ("step", c.c_uint64), ("name", c.c_char * 32),
+        ("id", c.c_uint32),
+        ("type", c.c_uint32),
+        ("flags", c.c_uint32),
+        ("minimum", c.c_int64),
+        ("maximum", c.c_int64),
+        ("default", c.c_int64),
+        ("step", c.c_uint64),
+        ("name", c.c_char * 32),
     ]
     id: int
     type: int
@@ -74,8 +92,10 @@ class _Control(c.Structure):
 
 class _Frame(c.Structure):
     _fields_ = [
-        ("size", c.c_size_t), ("timestamp_ns", c.c_int64),
-        ("sequence", c.c_uint32), ("flags", c.c_uint32),
+        ("size", c.c_size_t),
+        ("timestamp_ns", c.c_int64),
+        ("sequence", c.c_uint32),
+        ("flags", c.c_uint32),
     ]
     size: int
     timestamp_ns: int
