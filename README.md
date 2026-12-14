@@ -43,4 +43,6 @@ capture yields zero valid frames.
 - [Development and Forge CI](docs/development.md)
 - [Hardware baseline and acceptance procedure](docs/hardware.md)
 - [Dependency and licensing assessment](docs/dependencies.md)
+- [Changelog](CHANGELOG.md)
+- [MIT license](LICENSE)
 - [Release roadmap](docs/roadmap.md)

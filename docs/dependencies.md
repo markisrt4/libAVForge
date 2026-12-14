@@ -29,6 +29,7 @@ origin or sub-tick precision is needed. The recorder checks available disk
 space before muxing and propagates mux, sync and close failures. An output
 affected by a write failure can remain incomplete.
 
-Confirm the project license before distributing this initial release.
+libAVForge is released under the [MIT license](../LICENSE). Third-party
+components retain their own licenses and distribution terms.
 See the [FFmpeg legal notes](https://ffmpeg.org/legal.html) and
 [PyAV license](https://github.com/PyAV-Org/PyAV/blob/v17.0.0/LICENSE.txt).
