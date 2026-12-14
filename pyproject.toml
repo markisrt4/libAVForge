@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Hardware-independent audio and video acquisition and recording interfaces"
 requires-python = ">=3.11"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 
 [project.optional-dependencies]
 record = ["av>=17,<19"]

@@ -15,6 +15,7 @@ if(AVFORGE_V4L2 AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(avforge PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 0)
     install(TARGETS avforge LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
     install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DOCDIR})
 
     if(BUILD_TESTING)
         add_executable(avforge_native_test tests/test_native.c)

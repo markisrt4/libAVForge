@@ -4,8 +4,8 @@
    Doxygen, package build and camera-independent Python integration validation.
 2. Qualify the real device matrix, timestamp behavior, disconnection,
    controls and container round trips on Renegade and desktop Linux.
-3. Confirm the project license and inspect the dependency build configuration for
-   any artifacts selected for redistribution before tagging 0.1.0.
+3. Inspect the dependency build configuration for any bundled artifacts before
+   distribution. The project license is [MIT](../LICENSE).
 4. Add audio acquisition through ALSA and PipeWire and validate a common
    synchronization timeline.
 5. Add codec adapters with tested allocation and drain contracts. Candidate
