@@ -37,4 +37,4 @@ platforms can install the typed Python interfaces independently. Build
 native source and Python wheels on representative architectures before
 distributing binaries. Hardware testing runs on physical systems.
 
-[Forge CI consumer documentation](https://github.com/markisrt4/forge-ci)
+[Forge CI consumer documentation](https://github.com/markisrt4/ForgeMetalWare)
